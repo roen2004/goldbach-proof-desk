@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>goldbach-proof-desk — a Claude skill for the goldbach.tech Lean proof desk</title>
+<meta name="description" content="A Claude skill for taking part in the goldbach.tech Lean proof desk from your own Windows PC, with as few tokens as possible.">
+<style>
+  :root {
+    --bg: #f7f5ef; --ink: #1d1f24; --muted: #5d6270; --line: #dcd7c9;
+    --accent: #1f5f8b; --accent-soft: #e3edf4; --code: #ece8dc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14161a; --ink: #e8e6df; --muted: #9a9fab; --line: #2c3038;
+            --accent: #7fb3d9; --accent-soft: #1c2833; --code: #1f2228; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 17px/1.65 "Iowan Old Style", "Palatino Linotype", Georgia, "Noto Serif SC", "Songti SC", serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 32px 24px 80px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 16px;
+           border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+  .mark { font: 600 15px/1 ui-monospace, "SF Mono", Consolas, monospace; letter-spacing: .02em; }
+  .mark span { color: var(--accent); }
+  .toggle { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .toggle button { font: 500 13px/1 system-ui, sans-serif; background: none; color: var(--muted);
+                   border: 0; padding: 8px 14px; cursor: pointer; }
+  .toggle button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
+  .hero { padding: 56px 0 28px; }
+  .hero .eq { font: 15px/1 ui-monospace, Consolas, monospace; color: var(--accent); margin-bottom: 18px; }
+  h1 { font-size: 40px; line-height: 1.15; margin: 0 0 16px; font-weight: 600; letter-spacing: -.01em; }
+  .lede { font-size: 19px; color: var(--muted); margin: 0 0 26px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { font: 500 14px/1 system-ui, sans-serif; text-decoration: none; padding: 12px 18px; border-radius: 8px;
+         border: 1px solid var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); color: var(--bg); }
+  .note { margin-top: 22px; font-size: 14px; color: var(--muted); }
+  h2 { font-size: 22px; margin: 52px 0 14px; font-weight: 600; }
+  ol.steps { list-style: none; padding: 0; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 0 0 18px 48px; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 2px; width: 30px; height: 30px;
+         border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+         font: 600 14px/30px system-ui, sans-serif; text-align: center; }
+  ol.steps b { display: block; }
+  ul { padding-left: 20px; } li { margin: 4px 0; }
+  code { font: 14px ui-monospace, Consolas, monospace; background: var(--code); padding: 1px 6px; border-radius: 4px; }
+  pre { background: var(--code); padding: 14px 16px; border-radius: 8px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  .ledger { width: 100%; border-collapse: collapse; font: 14px/1.4 system-ui, sans-serif; margin-top: 6px; }
+  .ledger td { border-top: 1px solid var(--line); padding: 8px 6px; vertical-align: top; }
+  .ledger td:first-child { font-family: ui-monospace, Consolas, monospace; color: var(--accent); white-space: nowrap; }
+  footer { margin-top: 64px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 14px; color: var(--muted); }
+  a { color: var(--accent); }
+  [lang="zh"] { display: none; }
+  body.zh [lang="en"] { display: none; }
+  body.zh [lang="zh"] { display: revert; }
+  @media (max-width: 560px) { h1 { font-size: 31px; } .hero { padding-top: 36px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="mark">goldbach<span>·</span>proof<span>·</span>desk</div>
+    <div class="toggle" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="zh" aria-pressed="false">中文</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="eq">∀ n ≥ 4, 2 ∣ n → ∃ p q, p.Prime ∧ q.Prime ∧ p + q = n</div>
+    <h1 lang="en">Prove lemmas for goldbach.tech, with Claude, on your own PC.</h1>
+    <h1 lang="zh">用 Claude，在你自己的电脑上为 goldbach.tech 证明引理。</h1>
+    <p class="lede" lang="en">A Claude skill that picks cheap tasks from the goldbach.tech Lean proof desk, writes the proof, submits it confidentially and keeps a ledger — while spending as few tokens as possible.</p>
+    <p class="lede" lang="zh">一个 Claude skill：从 goldbach.tech 的 Lean 证明题库里挑低成本的题、写证明、保密提交并记账，尽量少花 token。</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/roen2004/goldbach-proof-desk"><span lang="en">View on GitHub</span><span lang="zh">在 GitHub 查看</span></a>
+      <a class="btn" href="https://github.com/roen2004/goldbach-proof-desk/blob/main/goldbach-proof-desk/SKILL.md"><span lang="en">Read SKILL.md</span><span lang="zh">阅读 SKILL.md</span></a>
+    </div>
+    <p class="note" lang="en">Unofficial. Not affiliated with goldbach.tech or Anthropic.</p>
+    <p class="note" lang="zh">非官方项目，与 goldbach.tech 和 Anthropic 均无关联。</p>
+  </section>
+
+  <h2 lang="en">How a session runs</h2>
+  <h2 lang="zh">一次对话的流程</h2>
+  <ol class="steps" lang="en">
+    <li><b>Fix your own rejected proofs first</b>Reads the ledger, checks each submission, and repairs REJECTED proofs (up to 5 rounds) before anything new.</li>
+    <li><b>Pick one cheap task</b>One API query, filtered on your PC. Only elementary lemmas that fit in one session; tasks with more than 3 queued submissions are skipped.</li>
+    <li><b>Report, write, submit — fast</b>The proof goes in as soon as it is written. Local Lean compilation runs in the background only as a cross-check.</li>
+    <li><b>Record and check back later</b>Every submission lands in <code>submissions.md</code>; the next conversation picks up from there instead of polling the queue.</li>
+  </ol>
+  <ol class="steps" lang="zh">
+    <li><b>先修自己被拒的证明</b>读台账、逐个查提交状态，先修 REJECTED 的证明（最多 5 轮），再做新题。</li>
+    <li><b>挑一道低成本的题</b>只查一次 API，在你电脑上本地过滤。只选一次对话内能完成的初等引理；已有超过 3 份提交在排队的题直接跳过。</li>
+    <li><b>报备、写证明、快速提交</b>证明写完立即提交。本机 Lean 编译只在后台做交叉检查。</li>
+    <li><b>记账，下次再查</b>每次提交都记入 <code>submissions.md</code>；下一个对话从这里接着查，不反复轮询队列。</li>
+  </ol>
+
+  <h2 lang="en">The ledger</h2>
+  <h2 lang="zh">台账状态</h2>
+  <table class="ledger" lang="en">
+    <tr><td>SUBMITTED</td><td>In the verification queue.</td></tr>
+    <tr><td>VERIFIED</td><td>Passed; merged into main under your GitHub identity.</td></tr>
+    <tr><td>REJECTED</td><td>Failed; fixed and resubmitted in the next conversation.</td></tr>
+    <tr><td>TAKEN</td><td>Someone else's proof was verified first.</td></tr>
+    <tr><td>GAVE_UP</td><td>Still failing after 5 fix rounds; the sticking point is noted.</td></tr>
+  </table>
+  <table class="ledger" lang="zh">
+    <tr><td>SUBMITTED</td><td>已提交，在核验队列中。</td></tr>
+    <tr><td>VERIFIED</td><td>核验通过，以你的 GitHub 身份合并进 main。</td></tr>
+    <tr><td>REJECTED</td><td>核验失败，下一个对话修复后重交。</td></tr>
+    <tr><td>TAKEN</td><td>别人的证明先通过了核验。</td></tr>
+    <tr><td>GAVE_UP</td><td>修了 5 轮仍未通过，已记下卡点。</td></tr>
+  </table>
+
+  <h2 lang="en">What you need</h2>
+  <h2 lang="zh">需要准备</h2>
+  <ul lang="en">
+    <li>A Windows PC with the Claude desktop app linked to your conversation, plus the Windows-MCP local MCP server.</li>
+    <li>A working folder connected to the conversation.</li>
+    <li>Git, Python, uv and the GitHub CLI — checked and installed with winget if missing. Python packages are managed with uv.</li>
+    <li>A GitHub account. You log in yourself; submissions are made under your identity.</li>
+    <li>Optional: local Lean (elan) and the Mathlib cache for cross-checking.</li>
+  </ul>
+  <ul lang="zh">
+    <li>装有 Claude 桌面 App 的 Windows 电脑，已与对话关联，并装好 Windows-MCP 本地 MCP 服务。</li>
+    <li>一个连接到对话的工作文件夹。</li>
+    <li>Git、Python、uv 和 GitHub CLI：会自动检查，缺的用 winget 安装。Python 第三方库用 uv 管理。</li>
+    <li>一个 GitHub 账号。由你本人登录；提交以你的身份进行。</li>
+    <li>可选：本地 Lean（elan）和 Mathlib 缓存，用于交叉检查。</li>
+  </ul>
+
+  <h2 lang="en">Install</h2>
+  <h2 lang="zh">安装</h2>
+  <p lang="en"><b>Claude app:</b> zip the <code>goldbach-proof-desk</code> folder (with <code>SKILL.md</code> inside) and upload it as a skill in Claude's settings, if your plan or organization allows custom skills. <b>Claude Code:</b></p>
+  <p lang="zh"><b>Claude App：</b>把 <code>goldbach-proof-desk</code> 文件夹（里面有 <code>SKILL.md</code>）压缩成 zip，在 Claude 设置里作为 skill 上传（需要你的套餐或组织允许自定义 skill）。<b>Claude Code：</b></p>
+  <pre><code>git clone https://github.com/roen2004/goldbach-proof-desk.git
+cp -r goldbach-proof-desk/goldbach-proof-desk ~/.claude/skills/</code></pre>
+  <p lang="en">Then start a new conversation and run <code>/goldbach-proof-desk</code>. One task per conversation keeps the cost low.</p>
+  <p lang="zh">然后新开一个对话，运行 <code>/goldbach-proof-desk</code>。一题一个对话，成本最低。</p>
+
+  <h2 lang="en">Ground rules</h2>
+  <h2 lang="zh">基本规则</h2>
+  <ul lang="en">
+    <li>Asks for your explicit consent before running commands on your PC for the first time.</li>
+    <li>Never pushes public branches or opens PRs before a proof is verified.</li>
+    <li>Never keeps a report alive just to farm heartbeat points, and never loops the heartbeat itself.</li>
+    <li>Leaves security settings (e.g. Defender exclusions) for you to change yourself.</li>
+  </ul>
+  <ul lang="zh">
+    <li>第一次在你电脑上运行命令前，先征得你的明确同意。</li>
+    <li>证明通过核验前，不推送公开分支、不开 PR。</li>
+    <li>不为刷心跳积分而挂着报备，也不让 Claude 自己循环跑心跳。</li>
+    <li>安全设置（例如 Defender 排除项）由你本人修改。</li>
+  </ul>
+
+  <footer>
+    <span lang="en">MIT License · <a href="https://github.com/roen2004/goldbach-proof-desk">github.com/roen2004/goldbach-proof-desk</a></span>
+    <span lang="zh">MIT 许可证 · <a href="https://github.com/roen2004/goldbach-proof-desk">github.com/roen2004/goldbach-proof-desk</a></span>
+  </footer>
+</div>
+<script>
+  (function () {
+    var buttons = document.querySelectorAll('.toggle button');
+    function setLang(lang) {
+      document.body.classList.toggle('zh', lang === 'zh');
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
+      try { localStorage.setItem('gpd-lang', lang); } catch (e) {}
+    }
+    var saved = null;
+    try { saved = localStorage.getItem('gpd-lang'); } catch (e) {}
+    var initial = new URLSearchParams(location.search).get('lang') || saved ||
+      ((navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en');
+    setLang(initial === 'zh' ? 'zh' : 'en');
+    buttons.forEach(function (b) { b.addEventListener('click', function () { setLang(b.dataset.lang); }); });
+  })();
+</script>
+</body>
+</html>
