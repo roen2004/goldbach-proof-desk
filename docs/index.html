@@ -85,13 +85,15 @@
   <h2 lang="zh">一次对话的流程</h2>
   <ol class="steps" lang="en">
     <li><b>Fix your own rejected proofs first</b>Reads the ledger, checks each submission, and repairs REJECTED proofs (up to 5 rounds) before anything new.</li>
-    <li><b>Pick one cheap task</b>One API query, filtered on your PC. Only elementary lemmas that fit in one session; tasks with more than 3 queued submissions are skipped.</li>
+    <li><b>Pick one cheap task</b>One API query, filtered on your PC. Elementary lemmas that fit in one session come first; tasks with more than 3 queued submissions are skipped.</li>
+    <li><b>Or keep a bigger one going</b>Classical results whose core theorem is already in Mathlib can span several runs: one WIP task at a time, progress kept in a local branch and notes, submitted only after it compiles locally.</li>
     <li><b>Report, write, submit — fast</b>The proof goes in as soon as it is written. Local Lean compilation runs in the background only as a cross-check.</li>
     <li><b>Record and check back later</b>Every submission lands in <code>submissions.md</code>; the next conversation picks up from there instead of polling the queue.</li>
   </ol>
   <ol class="steps" lang="zh">
     <li><b>先修自己被拒的证明</b>读台账、逐个查提交状态，先修 REJECTED 的证明（最多 5 轮），再做新题。</li>
-    <li><b>挑一道低成本的题</b>只查一次 API，在你电脑上本地过滤。只选一次对话内能完成的初等引理；已有超过 3 份提交在排队的题直接跳过。</li>
+    <li><b>挑一道低成本的题</b>只查一次 API，在你电脑上本地过滤。一次对话内能完成的初等引理优先；已有超过 3 份提交在排队的题直接跳过。</li>
+    <li><b>或者分几次做一道大题</b>Mathlib 已有核心定理的经典结果可以跨多次运行完成：同时只做一道 WIP 题，进度存在本地分支和笔记里，本机编译通过后才提交。</li>
     <li><b>报备、写证明、快速提交</b>证明写完立即提交。本机 Lean 编译只在后台做交叉检查。</li>
     <li><b>记账，下次再查</b>每次提交都记入 <code>submissions.md</code>；下一个对话从这里接着查，不反复轮询队列。</li>
   </ol>
@@ -99,18 +101,20 @@
   <h2 lang="en">The ledger</h2>
   <h2 lang="zh">台账状态</h2>
   <table class="ledger" lang="en">
+    <tr><td>WIP</td><td>Multi-session task in progress; notes in <code>wip/&lt;ID&gt;.md</code>.</td></tr>
     <tr><td>SUBMITTED</td><td>In the verification queue.</td></tr>
     <tr><td>VERIFIED</td><td>Passed; merged into main under your GitHub identity.</td></tr>
     <tr><td>REJECTED</td><td>Failed; fixed and resubmitted in the next conversation.</td></tr>
     <tr><td>TAKEN</td><td>Someone else's proof was verified first.</td></tr>
-    <tr><td>GAVE_UP</td><td>Still failing after 5 fix rounds; the sticking point is noted.</td></tr>
+    <tr><td>GAVE_UP</td><td>Still failing after 5 fix rounds, or a WIP task stuck after 6 runs; the sticking point is noted.</td></tr>
   </table>
   <table class="ledger" lang="zh">
+    <tr><td>WIP</td><td>多次会话题进行中，笔记在 <code>wip/&lt;题号&gt;.md</code>。</td></tr>
     <tr><td>SUBMITTED</td><td>已提交，在核验队列中。</td></tr>
     <tr><td>VERIFIED</td><td>核验通过，以你的 GitHub 身份合并进 main。</td></tr>
     <tr><td>REJECTED</td><td>核验失败，下一个对话修复后重交。</td></tr>
     <tr><td>TAKEN</td><td>别人的证明先通过了核验。</td></tr>
-    <tr><td>GAVE_UP</td><td>修了 5 轮仍未通过，已记下卡点。</td></tr>
+    <tr><td>GAVE_UP</td><td>修了 5 轮仍未通过，或 WIP 题做了 6 次仍未完成，已记下卡点。</td></tr>
   </table>
 
   <h2 lang="en">What you need</h2>
@@ -120,14 +124,14 @@
     <li>A working folder connected to the conversation.</li>
     <li>Git, Python, uv and the GitHub CLI — checked and installed with winget if missing. Python packages are managed with uv.</li>
     <li>A GitHub account. You log in yourself; submissions are made under your identity.</li>
-    <li>Optional: local Lean (elan) and the Mathlib cache for cross-checking.</li>
+    <li>Optional: local Lean (elan) and the Mathlib cache for cross-checking; required for multi-session (WIP) tasks.</li>
   </ul>
   <ul lang="zh">
     <li>装有 Claude 桌面 App 的 Windows 电脑，已与对话关联，并装好 Windows-MCP 本地 MCP 服务。</li>
     <li>一个连接到对话的工作文件夹。</li>
     <li>Git、Python、uv 和 GitHub CLI：会自动检查，缺的用 winget 安装。Python 第三方库用 uv 管理。</li>
     <li>一个 GitHub 账号。由你本人登录；提交以你的身份进行。</li>
-    <li>可选：本地 Lean（elan）和 Mathlib 缓存，用于交叉检查。</li>
+    <li>可选：本地 Lean（elan）和 Mathlib 缓存，用于交叉检查；做多次会话（WIP）题时必需。</li>
   </ul>
 
   <h2 lang="en">Install</h2>

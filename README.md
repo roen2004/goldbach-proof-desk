@@ -11,10 +11,11 @@ Claude picks a cheap task, reports it, writes the Lean proof, submits it confide
 ## What it does
 
 1. **Fixes your own rejected submissions first** — reads the ledger, checks each submission's status, and repairs REJECTED proofs (up to 5 rounds) before starting anything new.
-2. **Picks a new task cheaply** — one API query per round, filtered on your PC; only elementary lemmas that can be formalized in one session. Tasks with more than 3 submissions already queued are skipped.
-3. **Reports, writes, and submits fast** — the proof is submitted as soon as it is written; local Lean compilation runs in the background only as a cross-check.
-4. **Keeps a ledger** — `submissions.md` in your working folder records every submission and its status (SUBMITTED / VERIFIED / REJECTED / TAKEN / GAVE_UP).
-5. **Saves tokens** — large outputs stay on your PC; Claude never runs the 60-second heartbeat itself and never polls the verification queue.
+2. **Picks a new task cheaply** — one API query per round, filtered on your PC; elementary lemmas that can be formalized in one session come first. Tasks with more than 3 submissions already queued are skipped.
+3. **Finishes bigger tasks across sessions** — classical results whose core theorem is already in Mathlib (e.g. Birkhoff–von Neumann, König) can be worked on over several runs: one WIP task at a time, progress kept in a local branch and `wip/<ID>.md` notes, and submitted only after it compiles locally.
+4. **Reports, writes, and submits fast** — the proof is submitted as soon as it is written; local Lean compilation runs in the background only as a cross-check.
+5. **Keeps a ledger** — `submissions.md` in your working folder records every submission and its status (WIP / SUBMITTED / VERIFIED / REJECTED / TAKEN / GAVE_UP).
+6. **Saves tokens** — large outputs stay on your PC; Claude never runs the 60-second heartbeat itself and never polls the verification queue.
 
 ## Requirements
 
@@ -22,7 +23,7 @@ Claude picks a cheap task, reports it, writes the Lean proof, submits it confide
 - A working folder connected to the conversation ("Add folder" in the desktop app).
 - Git, Python, [uv](https://docs.astral.sh/uv/) and the GitHub CLI — the skill checks for them and installs missing ones with winget.
 - A GitHub account. You log in yourself with `gh auth login`; submissions are made under your GitHub identity.
-- Optional: a local Lean toolchain via elan and the Mathlib cache, for cross-checking proofs before the server does.
+- Optional: a local Lean toolchain via elan and the Mathlib cache, for cross-checking proofs before the server does. Required for multi-session (WIP) tasks.
 
 ## Install
 

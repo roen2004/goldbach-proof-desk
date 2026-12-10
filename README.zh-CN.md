@@ -11,10 +11,11 @@ Claude 会选一道低成本的题、报备、写 Lean 证明、通过官方 CLI
 ## 功能
 
 1. **先修自己被拒的提交**：读台账，逐个查提交状态，先修 REJECTED 的证明（最多 5 轮），再做新题。
-2. **低成本选新题**：每轮只查一次 API，在你电脑上本地过滤；只选一次对话内能形式化的初等引理。已有超过 3 份提交在排队的题直接跳过。
-3. **报备、写证明、快速提交**：证明写完立即提交；本机 Lean 编译只在后台做交叉检查。
-4. **台账**：工作目录下的 `submissions.md` 记录每次提交及其状态（SUBMITTED / VERIFIED / REJECTED / TAKEN / GAVE_UP）。
-5. **省 token**：大输出留在你电脑上；Claude 不自己跑 60 秒心跳，也不反复轮询核验队列。
+2. **低成本选新题**：每轮只查一次 API，在你电脑上本地过滤；一次对话内能形式化的初等引理优先。已有超过 3 份提交在排队的题直接跳过。
+3. **大一点的题分几次做完**：Mathlib 已有核心定理的经典结果（如 Birkhoff–von Neumann、König）可以跨多次运行完成：同时只做一道 WIP 题，进度存在本地分支和 `wip/<题号>.md` 笔记里，本机编译通过后才提交。
+4. **报备、写证明、快速提交**：证明写完立即提交；本机 Lean 编译只在后台做交叉检查。
+5. **台账**：工作目录下的 `submissions.md` 记录每次提交及其状态（WIP / SUBMITTED / VERIFIED / REJECTED / TAKEN / GAVE_UP）。
+6. **省 token**：大输出留在你电脑上；Claude 不自己跑 60 秒心跳，也不反复轮询核验队列。
 
 ## 需要
 
@@ -22,7 +23,7 @@ Claude 会选一道低成本的题、报备、写 Lean 证明、通过官方 CLI
 - 一个连接到对话的工作文件夹（桌面 App 里的“Add folder”）。
 - Git、Python、[uv](https://docs.astral.sh/uv/) 和 GitHub CLI：skill 会自动检查，缺的用 winget 安装。
 - 一个 GitHub 账号。`gh auth login` 由你本人登录；提交以你的 GitHub 身份进行。
-- 可选：用 elan 安装本地 Lean 工具链和 Mathlib 缓存，在服务器之前先自己核对证明。
+- 可选：用 elan 安装本地 Lean 工具链和 Mathlib 缓存，在服务器之前先自己核对证明。做多次会话（WIP）题时必需。
 
 ## 安装
 

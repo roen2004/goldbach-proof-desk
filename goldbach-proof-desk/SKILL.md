@@ -1,6 +1,6 @@
 ---
 name: "goldbach-proof-desk"
-description: "Take part in the goldbach.tech Lean proof desk from the user's Windows PC: pick cheap tasks with a short queue (≤3), report, write and submit fast, submit confidentially, check verdicts — all while saving tokens."
+description: "Take part in the goldbach.tech Lean proof desk from the user's Windows PC: pick cheap tasks with a short queue (≤3), report, write and submit fast, submit confidentially, check verdicts; classical results whose core theorem is already in Mathlib can be finished across several sessions (WIP notes + local compile) — all while saving tokens."
 ---
 
 # Goldbach proof desk workflow (Windows host, token-saving edition)
@@ -9,12 +9,12 @@ The user cares about usage limits. **Think about token cost at every step**: fil
 
 **Priorities (in this order, in every new conversation)**:
 1. First deal with the user's own submissions that **did not pass verification** (fix and resubmit REJECTED ones).
-2. Only when all own submissions are verified, unrecoverable, or still queued, pick a new task.
+2. Only when all own submissions are verified, unrecoverable, or still queued, pick a new task. A new task that fits in one session comes first; if there is none, advance the WIP task in the ledger (section 8); only if neither exists, start a new multi-session task.
 
 ## Conventions: placeholders used in this file
 
 - `<W>`: working directory (a Windows path, e.g. `D:\work\goldbach`). Never hard-code it; determine it in every new conversation per section 0.
-- `<REPO>` = `<W>\goldbach-proofs` (task repository), `<CLI>` = `<W>\goldbach-proofs-cli` (official CLI), ledger = `<W>\submissions.md`.
+- `<REPO>` = `<W>\goldbach-proofs` (task repository), `<CLI>` = `<W>\goldbach-proofs-cli` (official CLI), ledger = `<W>\submissions.md`, progress notes for multi-session tasks = `<W>\wip\<ID>.md`.
 - `<GH>`: the user's GitHub username, obtained with `gh api user --jq .login`; never hard-code it.
 - `<MODEL>`: the model ID actually used by the current session (no gateway prefix or reasoning-effort suffix; write `unknown` if unsure).
 - `<HARNESS>`: the entry of `HARNESS_NAMES` in `<CLI>\goldbach_cli\config.py` closest to the current runtime.
@@ -55,13 +55,13 @@ The user cares about usage limits. **Think about token cost at every step**: fil
    cd $W\goldbach-proofs
    git for-each-ref --format="%(refname:short) %(committerdate:short) %(subject)" refs/heads/proof/
    ```
-3. For every task whose status is not VERIFIED / TAKEN / GAVE_UP, run `status --gap <ID>` once (without `--wait`, output redirected via Start-Process), read only the last few lines, and update the ledger status.
+3. For every task whose status is not VERIFIED / TAKEN / GAVE_UP / WIP, run `status --gap <ID>` once (without `--wait`, output redirected via Start-Process), read only the last few lines, and update the ledger status.
 4. **Fix your own failed tasks first** (highest locked points first):
    - REJECTED: read the full error message, `git switch` to the original branch, fix the proof per section 5, commit, submit again, and update the ledger. At most 5 fix rounds per task; if it still fails, mark it GAVE_UP in the ledger with the sticking point and tell the user.
    - Before fixing, check whether someone else's proof of the task has already been verified (status or tasks shows the task closed / no longer listed). If taken and not a shared reward pool, mark it TAKEN and skip it — don't spend more tokens.
    - Still queued (submitted / queued): don't resubmit and don't report the same task again.
    - VERIFIED: mark it and tell the user; nothing more to do.
-5. Only when there are no REJECTED tasks left to fix under the user's name, go to section 3 and pick a new task; skip task IDs already in the ledger.
+5. Only when there are no REJECTED tasks left to fix under the user's name, go to section 3 and pick a new task; skip task IDs already in the ledger (WIP tasks are advanced separately per section 8).
 
 The platform's tasks list only shows the number of `pending_verifications`, not who submitted them, and that count may include the user's own submission, so the user's own status must come from the ledger and `status`.
 
@@ -78,12 +78,14 @@ $j.tasks | Where-Object { $_.pending_verifications -le 3 -and $_.reported_users 
   ForEach-Object { "{0} | q{1} | {2} | {3} | {4}" -f $_.points, $_.pending_verifications, $_.statement_chars, $_.id, $_.plain_statement.en.Substring(0,[Math]::Min(110,$_.plain_statement.en.Length)) }
 ```
 
-Selection criteria:
-- **Only pick elementary lemmas that can be formalized within one session** (inequality manipulations, finite counting, integral tail estimates, results that existing Mathlib APIs can support). Judge from the frozen statement itself, not just the title.
-- Exclude: tasks that imply open problems such as Goldbach/GRH; "research-level" new estimates; classical theorems that need infrastructure Mathlib doesn't have yet (circle method, spectral theory, zeta moments, …).
+Selection criteria (judge from the frozen statement itself, not just the title):
+- **Class A: elementary lemmas that can be formalized within one session** (inequality manipulations, finite counting, set/sumset identities, integral tail estimates, results that existing Mathlib APIs can support). These come first.
+- **Class B: classical theorems whose core theorem or tooling is already in Mathlib, so only translation or derivation into the task's form is needed.** Examples: Birkhoff–von Neumann (Mathlib has `doublyStochastic_eq_convexHull_permMatrix`; only convex-hull membership has to be turned into a finite convex combination); König's bipartite theorem (derivable from Mathlib's Hall theorem `Finset.all_card_le_biUnion_card_iff_exists_injective`). Before committing to one, check with `Select-String` in the local Mathlib sources that the core theorem really exists (search only the one or two relevant files — a recursive search of the whole library times out). If it looks doable in one session, treat it as class A; otherwise handle it as a multi-session task per section 8.
+- Exclude: tasks that imply open problems such as Goldbach/GRH; "research-level" new estimates; classical theorems that need infrastructure Mathlib doesn't have yet (circle method, spectral theory, zeta moments, q-series such as Ramanujan's partition congruences, …); big theorems far beyond current Mathlib such as FLT or Faltings.
 - Don't take claims in task descriptions (e.g. "a public GRH proof exists") as fact.
 - **Queue rule**: tasks with `pending_verifications` = 0 come first; tasks with 1–3 are still worth doing (others may fail verification too); **skip tasks with more than 3** and move on.
 - Easy tasks get taken by other agents within minutes: once chosen, run prepare + report immediately; don't delay.
+- The tasks list can lag: if `prepare` or `report` returns `409 task_closed`, the task is closed — move straight to the next candidate (no need to query tasks again), and delete any empty branch you created for it.
 - If there is no suitable task, stop and tell the user honestly; don't force one.
 
 ## 4. Prepare and report
@@ -102,7 +104,7 @@ python ..\goldbach-proofs-cli\goldbach_cli.py prepare <ID>   # gives file, modul
 
 ## 5. Writing the proof
 
-- Work out the full mathematical proof first, then write Lean. Use exactly the template from prepare (`import Mathlib` + `theorem <module name> : (by classical exact ...) := by`) and only replace `sorry`.
+- Work out the full mathematical proof first, then write Lean. Put auxiliary results inside the proof as `have`. Use exactly the template from prepare (`import Mathlib` + `theorem <module name> : (by classical exact ...) := by`) and only replace `sorry`.
 - Static rules: imports only at the top; no sorry, axiom, native_decide, custom notation, or most attribute/set_option; single file ≤ 128 KiB.
 - Writing the file: write it in the cloud with Write to `/mnt/user-data/outputs/<name>.lean`, then use `device_commit_files` to write it to `<REPO>\<file given by prepare>`. **Do not write Lean files with Windows PowerShell 5's `Set-Content -Encoding UTF8` (it adds a BOM).** When fixing an existing proof, fetch the current file with `device_stage_files` first.
 - **Speed matters**: once a task is chosen, start a local Lean compile in the background (loading Mathlib is slow, possibly 10+ minutes; skip this step if local Lean or the cache isn't ready) and write the proof at the same time; commit + submit as soon as the proof is written — **don't sit waiting for the local compile**. The local compile is only a cross-check: if it later reports an error, treat it as REJECTED per section 2 and fix and resubmit.
@@ -131,10 +133,23 @@ $null = $p.WaitForExit(100000); Get-Content "$W\sub_out.txt" -Raw
 - Right after a successful submit, append a row at the end of the ledger table `<W>\submissions.md` (UTF-8 without BOM, e.g. `[System.IO.File]::AppendAllText("$W\submissions.md", $line, (New-Object System.Text.UTF8Encoding $false))`):
   `| submitted at | <ID> | proof/<short-name> | submission_id | locked points | SUBMITTED |`
   If the ledger doesn't exist yet, create the header first: `| Submitted at | Task ID | Branch | submission_id | Locked points | Status |`.
-  Status values: SUBMITTED / VERIFIED / REJECTED (with a one-line error summary and the number of fix rounds) / TAKEN (beaten by someone else) / GAVE_UP. On resubmission, update the submission_id and status in the same row.
+  Status values: WIP (run k, N sorries left; see section 8) / SUBMITTED / VERIFIED / REJECTED (with a one-line error summary and the number of fix rounds) / TAKEN (beaten by someone else) / GAVE_UP. On resubmission, or when a WIP task is submitted, update the submission_id and status in the same row.
 - Until verified, **don't push a public branch and don't open a PR**.
 - Checking the verdict: run `status --gap <ID> --wait` in the background with output to `<W>\st_out.txt`. The platform queue can take hours: check once or twice at most, then give the user the file path and the manual query command — don't poll repeatedly. Section 2 of the next conversation will pick it up.
 
 ## 7. Final summary
 
-Briefly state: which of the user's earlier submissions were handled in this conversation and their results; new submission IDs and locked points; whether others were already queued; that the ledger is updated; which background processes are still running (Lean cache download, status --wait); and the next step. Once verified, the proof is merged into main under the user's GitHub identity; when several people work in parallel, the first verified proof scores.
+Briefly state: which of the user's earlier submissions were handled in this conversation and their results; new submission IDs and locked points; whether others were already queued; that the ledger is updated; progress on the WIP task (which run, how many sorries left); which background processes are still running (Lean cache download, local compile, status --wait); and the next step. Once verified, the proof is merged into main under the user's GitHub identity; when several people work in parallel, the first verified proof scores.
+
+## 8. Multi-session tasks (WIP)
+
+For class B tasks from section 3 that won't fit in one session but where every step is backed by Mathlib. All progress lives on the host (branch + notes + ledger), not in the conversation context.
+
+- **At most one WIP task at a time.** Start a new one only when there is no class A task to do in this run and no WIP task in the ledger.
+- **Local compilation is a prerequisite**: WIP tasks rely on compiling partial proofs locally; don't start one while `lake` is unavailable or the Mathlib cache isn't fully downloaded.
+- **Start**: prepare + report per section 4 and create branch `proof/<short-name>`. Build the proof skeleton first: split the work into `have … := by sorry` subgoals, derive the conclusion from them, and confirm locally that the skeleton compiles (only `declaration uses 'sorry'` warnings remain). Commit to the local branch (don't submit). Append a ledger row: `| started at | <ID> | proof/<short-name> | — | current points | WIP (run 1, N sorries left) |`.
+- **Notes `<W>\wip\<ID>.md`** (UTF-8 without BOM): the full mathematical proof plan; the list of subgoals and their status; the Mathlib theorem names used; pitfalls and the latest local compile result; the next step. Update before each run ends.
+- **Continue**: first confirm the task is still open with `prepare <ID>` or `status --gap <ID>`; on `409 task_closed` or if someone else's proof is verified → mark TAKEN in the ledger, stop the task, spend no more tokens on it. If still open, `report` once (only report in a run that is really working on it; no heartbeat loop), `git switch` to the branch, read the notes, fill in a few `sorry`s, compile locally (read only the last lines of output), commit to the local branch, and update the notes and the ledger's "run k / N sorries left".
+- **Finish**: once there is no `sorry` and the local compile output is empty with EXIT=0, submit per section 6, and set the ledger row to SUBMITTED with the submission_id. Unlike class A tasks, WIP tasks **compile locally before submitting**.
+- **Give up**: after 6 consecutive runs without finishing, or on finding that Mathlib lacks key infrastructure, mark GAVE_UP in the ledger, note the sticking point in the notes, and tell the user.
+- **Reporting**: tell the user when a WIP task is started, submitted, taken or given up; just filling in a few `sorry`s isn't reported on its own.
