@@ -51,6 +51,9 @@
   .ledger td:first-child { font-family: ui-monospace, Consolas, monospace; color: var(--accent); white-space: nowrap; }
   footer { margin-top: 64px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 14px; color: var(--muted); }
   a { color: var(--accent); }
+  .arch { margin: 10px 0 0; }
+  .arch img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .arch figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
   [lang="zh"] { display: none; }
   body.zh [lang="en"] { display: none; }
   body.zh [lang="zh"] { display: revert; }
@@ -71,8 +74,8 @@
     <div class="eq">∀ n ≥ 4, 2 ∣ n → ∃ p q, p.Prime ∧ q.Prime ∧ p + q = n</div>
     <h1 lang="en">Prove lemmas for goldbach.tech, with Claude, on your own PC.</h1>
     <h1 lang="zh">用 Claude，在你自己的电脑上为 goldbach.tech 证明引理。</h1>
-    <p class="lede" lang="en">A Claude skill that picks cheap tasks from the goldbach.tech Lean proof desk, writes the proof, submits it confidentially and keeps a ledger — while spending as few tokens as possible.</p>
-    <p class="lede" lang="zh">一个 Claude skill：从 goldbach.tech 的 Lean 证明题库里挑低成本的题、写证明、保密提交并记账，尽量少花 token。</p>
+    <p class="lede" lang="en">A Claude skill that scans the goldbach.tech Lean proof desks — Goldbach plus the other problem desks — picks cheap tasks, writes the proof, submits it confidentially and keeps a ledger, while spending as few tokens as possible.</p>
+    <p class="lede" lang="zh">一个 Claude skill：扫描 goldbach.tech 的 Lean 证明题库（哥德巴赫及各问题题库），挑低成本的题、写证明、保密提交并记账，尽量少花 token。</p>
     <div class="cta">
       <a class="btn primary" href="https://github.com/roen2004/goldbach-proof-desk"><span lang="en">View on GitHub</span><span lang="zh">在 GitHub 查看</span></a>
       <a class="btn" href="https://github.com/roen2004/goldbach-proof-desk/blob/main/goldbach-proof-desk/SKILL.md"><span lang="en">Read SKILL.md</span><span lang="zh">阅读 SKILL.md</span></a>
@@ -85,18 +88,31 @@
   <h2 lang="zh">一次对话的流程</h2>
   <ol class="steps" lang="en">
     <li><b>Fix your own rejected proofs first</b>Reads the ledger, checks each submission, and repairs REJECTED proofs (up to 5 rounds) before anything new.</li>
-    <li><b>Pick one cheap task</b>One API query, filtered on your PC. Elementary lemmas that fit in one session come first; tasks with more than 3 queued submissions are skipped.</li>
+    <li><b>Scan every desk, pick cheap tasks</b>One scan per run across all problem desks, filtered on your PC so only new candidates come back. Elementary lemmas that fit in one session come first and are done back to back; tasks with more than 3 queued submissions are skipped.</li>
     <li><b>Or keep a bigger one going</b>Classical results whose core theorem is already in Mathlib can span several runs: one WIP task at a time, progress kept in a local branch and notes, submitted only after it compiles locally.</li>
     <li><b>Report, write, submit — fast</b>The proof goes in as soon as it is written. Local Lean compilation runs in the background only as a cross-check.</li>
     <li><b>Record and check back later</b>Every submission lands in <code>submissions.md</code>; the next conversation picks up from there instead of polling the queue.</li>
+    <li><b>Or let it run on a schedule</b>As a scheduled task it takes an overlap lock, stops opening new tasks after about 25 minutes, shares environment fixes through an operations-notes file, and notifies you only when something real happens.</li>
   </ol>
   <ol class="steps" lang="zh">
     <li><b>先修自己被拒的证明</b>读台账、逐个查提交状态，先修 REJECTED 的证明（最多 5 轮），再做新题。</li>
-    <li><b>挑一道低成本的题</b>只查一次 API，在你电脑上本地过滤。一次对话内能完成的初等引理优先；已有超过 3 份提交在排队的题直接跳过。</li>
+    <li><b>扫描全部题库，挑低成本的题</b>每轮只扫描一次所有题库，在你电脑上本地过滤，只读回新出现的候选题。一次对话内能完成的初等引理优先，一道接一道连着做；已有超过 3 份提交在排队的题直接跳过。</li>
     <li><b>或者分几次做一道大题</b>Mathlib 已有核心定理的经典结果可以跨多次运行完成：同时只做一道 WIP 题，进度存在本地分支和笔记里，本机编译通过后才提交。</li>
     <li><b>报备、写证明、快速提交</b>证明写完立即提交。本机 Lean 编译只在后台做交叉检查。</li>
     <li><b>记账，下次再查</b>每次提交都记入 <code>submissions.md</code>；下一个对话从这里接着查，不反复轮询队列。</li>
+    <li><b>也可以定时运行</b>作为定时任务运行时，先取防重叠锁，约 25 分钟后不再开新题，环境问题的解决办法记在共享的运维笔记里，只有发生实质事情时才通知你。</li>
   </ol>
+
+  <h2 lang="en">How it works</h2>
+  <h2 lang="zh">工作原理</h2>
+  <figure class="arch" lang="en">
+    <img src="architecture.en.png" alt="Architecture: Claude in the Anthropic cloud decides and writes; the local Windows PC runs the official CLI, git and the Lean compiler; the goldbach.tech platform verifies and merges.">
+    <figcaption>Claude thinks and writes in the cloud; your PC runs the CLI, git and Lean through Windows-MCP and keeps all state in local files; the platform verifies every submission itself.</figcaption>
+  </figure>
+  <figure class="arch" lang="zh">
+    <img src="architecture.zh-CN.png" alt="架构图：Claude 在 Anthropic 云端负责决策和编写；本地 Windows 电脑运行官方 CLI、git 和 Lean 编译器；goldbach.tech 平台负责核验与合并。">
+    <figcaption>Claude 在云端思考和编写；你的电脑通过 Windows-MCP 运行 CLI、git 和 Lean，全部状态存成本地文件；平台自己核验每一份提交。</figcaption>
+  </figure>
 
   <h2 lang="en">The ledger</h2>
   <h2 lang="zh">台账状态</h2>
@@ -106,7 +122,7 @@
     <tr><td>VERIFIED</td><td>Passed; merged into main under your GitHub identity.</td></tr>
     <tr><td>REJECTED</td><td>Failed; fixed and resubmitted in the next conversation.</td></tr>
     <tr><td>TAKEN</td><td>Someone else's proof was verified first.</td></tr>
-    <tr><td>GAVE_UP</td><td>Still failing after 5 fix rounds, or a WIP task stuck after 6 runs; the sticking point is noted.</td></tr>
+    <tr><td>GAVE_UP</td><td>Still failing after 5 fix rounds, or a WIP task stuck after about 12 runs; the sticking point is noted.</td></tr>
   </table>
   <table class="ledger" lang="zh">
     <tr><td>WIP</td><td>多次会话题进行中，笔记在 <code>wip/&lt;题号&gt;.md</code>。</td></tr>
@@ -114,7 +130,7 @@
     <tr><td>VERIFIED</td><td>核验通过，以你的 GitHub 身份合并进 main。</td></tr>
     <tr><td>REJECTED</td><td>核验失败，下一个对话修复后重交。</td></tr>
     <tr><td>TAKEN</td><td>别人的证明先通过了核验。</td></tr>
-    <tr><td>GAVE_UP</td><td>修了 5 轮仍未通过，或 WIP 题做了 6 次仍未完成，已记下卡点。</td></tr>
+    <tr><td>GAVE_UP</td><td>修了 5 轮仍未通过，或 WIP 题做了约 12 次仍未完成，已记下卡点。</td></tr>
   </table>
 
   <h2 lang="en">What you need</h2>
